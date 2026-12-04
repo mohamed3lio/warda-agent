@@ -289,9 +289,9 @@ thinking:["ثانية واحدة، بفكر."],thanks:["أي خدمة يا حب�
 stranger1:["انت مين؟ انت مش محمد، فين محمد؟"],stranger2:["مش عارفة صوتك، أنت مين؟ فين محمد؟"],
 notmohamed:["معلش، أنا مش هقدر أساعدك غير لما محمد يبقى موجود."],enroll1:["تعالى سجل صوتك، قول أي حاجة لمدة 3 ثواني."],
 enroll2:["تمام، خلاص عرفت صوتك."],canthear:["مش سامعة حاجة، قربي من المايك."],micdenied:["لازم تسمح للموبايل بالمايك عشان أسمعك."],
-unknown:["مش فاهمة قصدك، وضح لي تاني."]};
-var CF={greet:"1-greet.mp3",identity1:"2-identity1.mp3",identity2:"3-identity2.mp3",thinking:"4-thinking.mp3",thanks:"5-thanks.mp3",bye:"6-bye.mp3",stranger1:"7-stranger1.mp3",stranger2:"8-stranger2.mp3",notmohamed:"9-notmohamed.mp3",enroll1:"10-enroll1.mp3",enroll2:"11-enroll2.mp3",canthear:"12-canthear.mp3",micdenied:"13-micdenied.mp3",unknown:"14-unknown.mp3"};function clipUrl(k){return CF[k]}
-["greet","identity1","identity2","stranger1","stranger2","notmohamed","thinking"].forEach(function(k){try{var a=new Audio();a.preload="auto";a.src=clipUrl(k)}catch(x){}});
+unknown:["مش فاهمة قصدك، وضح لي تاني."],matched:["أهلاً يا محمد، عرفت صوتك. محتاج مني إيه النهارده؟"],unlocked:["أهلاً يا محمد، دخلتك بكلمة السر، محتاج إيه؟"],lockstart:["أهلاً يا حبيبي، قبل ما نبدأ، دوس على الميكروفون وقول لي أي جملة عشان أتأكد إن ده صوتك."]};
+var CF={greet:"1-greet.mp3",identity1:"2-identity1.mp3",identity2:"3-identity2.mp3",thinking:"4-thinking.mp3",thanks:"5-thanks.mp3",bye:"6-bye.mp3",stranger1:"7-stranger1.mp3",stranger2:"8-stranger2.mp3",notmohamed:"9-notmohamed.mp3",enroll1:"10-enroll1.mp3",enroll2:"11-enroll2.mp3",canthear:"12-canthear.mp3",micdenied:"13-micdenied.mp3",unknown:"14-unknown.mp3",matched:"1-matched.mp3",unlocked:"2-unlocked.mp3",lockstart:"3-lockstart.mp3"};function clipUrl(k){return CF[k]}
+["greet","identity1","identity2","stranger1","stranger2","notmohamed","thinking","matched","lockstart"].forEach(function(k){try{var a=new Audio();a.preload="auto";a.src=clipUrl(k)}catch(x){}});
 function playSeq(urls,my,cb,mdl,onfail,rate){
  var i=0;
  (function next(){
@@ -414,7 +414,7 @@ $("go").addEventListener("click",function(){
  $("start").classList.add("hide");
  try{speechSynthesis.cancel()}catch(x){}
  setMode("...");arm();
- setTimeout(function(){if(profile&&!verified)speak("أهلاً يا حبيبي. قبل ما نبدأ، دوس على الميكروفون وقولي أي جملة عشان أتأكد إن ده صوتك.",null,"happy");else speak(null,null,"happy","greet")},250)});
+ setTimeout(function(){if(profile&&!verified)speak(null,null,"happy","lockstart");else speak(null,null,"happy","greet")},250)});
 /* ---- voice profile (local only) ---- */
 var PK="warda_voice_v1",SK="warda_voice_sens",profile=null,sens=2,verified=true,fails=0,checking=false,escapeOffered=false;
 try{profile=JSON.parse(localStorage.getItem(PK)||"null")}catch(x){profile=null}
@@ -490,7 +490,7 @@ function challenge(kind){
  if(fails>=2&&!escapeOffered){escapeOffered=true}
  refreshV();speak(t,null,"think",ck);if(escapeOffered)setTimeout(function(){cap.textContent=t+"\n(لو إنت محمد بجد، اكتب كلمة السر اللي حطيتها في الخانة اللي تحت)"},50)}
 function unlock(how){verified=true;fails=0;escapeOffered=false;refreshV();
- speak(how==="word"?"أهلاً يا محمد! دخلتك بكلمة السر. محتاج إيه؟":pick(HI),null,"happy")}
+ speak(null,null,"happy",how==="word"?"unlocked":"matched")}
 function voiceCheck(){
  if(checking)return;checking=true;stopSpeak(true);mic.classList.add("on");setMood("idle",false,true);status("اتكلم جملة كاملة عشان أتأكد من صوتك...");say_cap("");
  capture({target:2.2,max:8000}).then(function(r){
