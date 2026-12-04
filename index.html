@@ -282,7 +282,7 @@ function playClip(k,cb){
  var a=new Audio(VC[k]);curAudio=a;speaking=true;setMood("happy",true);startMouth();
  a.onended=a.onerror=function(){curAudio=null;finishSpeak(cb)};
  a.play().catch(function(){curAudio=null;finishSpeak(cb)})}
-var CLIPS={greet:["أهلاً بيك يا حبيبي، أنا وردة، أنت اللي عملتني عشان أسمعك وأساعدك في أي حاجة. قولي عايز إيه النهاردة؟"],
+var CLIPS={hello:["أهلاً يا حبيبي، محتاج مني إيه النهارده؟"],
 identity1:["أنا وردة، الـ AI agent اللي أنت عملته عشان أرد عليك وأساعدك في اللي أنت عايزه. محتاج مني أي أوامر؟"],
 identity2:["أنا وردة، اللي أنت عملتها بنفسك عشان تسمعك وتساعدك. قولي محتاج إيه؟"],
 thinking:["ثانية واحدة، بفكر."],thanks:["أي خدمة يا حبيبي."],bye:["سلام يا حبيبي، أنا هنا لو احتجتني."],
@@ -290,8 +290,8 @@ stranger1:["انت مين؟ انت مش محمد، فين محمد؟"],stranger2
 notmohamed:["معلش، أنا مش هقدر أساعدك غير لما محمد يبقى موجود."],enroll1:["تعالى سجل صوتك، قول أي حاجة لمدة 3 ثواني."],
 enroll2:["تمام، خلاص عرفت صوتك."],canthear:["مش سامعة حاجة، قربي من المايك."],micdenied:["لازم تسمح للموبايل بالمايك عشان أسمعك."],
 unknown:["مش فاهمة قصدك، وضح لي تاني."],matched:["أهلاً يا محمد، عرفت صوتك. محتاج مني إيه النهارده؟"],unlocked:["أهلاً يا محمد، دخلتك بكلمة السر، محتاج إيه؟"],lockstart:["أهلاً يا حبيبي، قبل ما نبدأ، دوس على الميكروفون وقول لي أي جملة عشان أتأكد إن ده صوتك."]};
-var CF={greet:"1-greet.mp3",identity1:"2-identity1.mp3",identity2:"3-identity2.mp3",thinking:"4-thinking.mp3",thanks:"5-thanks.mp3",bye:"6-bye.mp3",stranger1:"7-stranger1.mp3",stranger2:"8-stranger2.mp3",notmohamed:"9-notmohamed.mp3",enroll1:"10-enroll1.mp3",enroll2:"11-enroll2.mp3",canthear:"12-canthear.mp3",micdenied:"13-micdenied.mp3",unknown:"14-unknown.mp3",matched:"1-matched.mp3",unlocked:"2-unlocked.mp3",lockstart:"3-lockstart.mp3"};function clipUrl(k){return CF[k]}
-["greet","identity1","identity2","stranger1","stranger2","notmohamed","thinking","matched","lockstart"].forEach(function(k){try{var a=new Audio();a.preload="auto";a.src=clipUrl(k)}catch(x){}});
+var CF={hello:"1-hello-short.mp3",identity1:"2-identity1.mp3",identity2:"3-identity2.mp3",thinking:"4-thinking.mp3",thanks:"5-thanks.mp3",bye:"6-bye.mp3",stranger1:"7-stranger1.mp3",stranger2:"8-stranger2.mp3",notmohamed:"9-notmohamed.mp3",enroll1:"10-enroll1.mp3",enroll2:"11-enroll2.mp3",canthear:"12-canthear.mp3",micdenied:"13-micdenied.mp3",unknown:"14-unknown.mp3",matched:"1-matched.mp3",unlocked:"2-unlocked.mp3",lockstart:"3-lockstart.mp3"};function clipUrl(k){return CF[k]}
+["hello","identity1","identity2","stranger1","stranger2","notmohamed","thinking","matched","lockstart"].forEach(function(k){try{var a=new Audio();a.preload="auto";a.src=clipUrl(k)}catch(x){}});
 function playSeq(urls,my,cb,mdl,onfail,rate){
  var i=0;
  (function next(){
@@ -304,7 +304,11 @@ function playSeq(urls,my,cb,mdl,onfail,rate){
   var p=a.play();if(p&&p.catch)p.catch(function(){if(my!==ses)return;curAudio=null;if(onfail)onfail();else finishSpeak(cb)})
  })()}
 function chunks(t){var out=[],cur="",parts=t.split(/(?<=[.!؟?،,\n])\s*/);parts.forEach(function(p){if((cur+" "+p).length>170&&cur){out.push(cur);cur=p}else cur=(cur?cur+" ":"")+p});if(cur)out.push(cur);return out.filter(function(x){return x.trim()})}
-function ttsUrl(t){return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q="+encodeURIComponent(t)}
+/* ===== SPEECH PLUG-IN POINT =====
+ All speech goes through speak(text, cb, mood, clipId). clipId plays a recorded file (CF map below); text goes to TTS_URL.
+ To use a cloned-voice server, set TTS_URL to its endpoint with {text} placeholder, e.g. "https://my-server.example/tts?text={text}" (must return audio/mpeg or wav). null = fallback voice. */
+var TTS_URL=null;
+function ttsUrl(t){return TTS_URL?TTS_URL.replace("{text}",encodeURIComponent(t)):"https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q="+encodeURIComponent(t)}
 var netTTS=true;
 function speak(text,cb,mdl,clip){
  stopSpeak(true);var my=++ses;
@@ -327,13 +331,6 @@ function stopSpeak(quiet){ses++;if(curAudio){curAudio.pause();curAudio=null}if(w
 
 /* ---- identity ---- */
 var WHO=/(انت|إنت|انتي|إنتي|أنت|أنتِ)\s*(مين|منو)|مين\s*(انت|إنت|انتي|إنتي|أنت|أنتِ)|اسمك|اسمِك|أنت\s*اية|انتي\s*ايه|عرفيني\s*بنفسك|عرفي\s*نفسك|who are you|your name/i;
-var INTRO=[
-"أنا وردة يا حبيبي، الـ AI agent اللي إنت عملتها عشان أرد عليك وأساعدك في أي حاجة محتاجها. قولي، محتاج مني إيه النهاردة؟",
-"أنا وردة، الوكيلة الذكية اللي إنت بنيتها بإيدك عشان أكلمك وأقف جنبك في أي حاجة. ها يا حبيبي، عايز مني إيه النهاردة؟",
-"أنا وردة يا سيدي، اللي إنت صممتها عشان أسمعك وأرد عليك وأساعدك في أي حاجة تطلبها. إيه اللي أقدر أعمله لك النهاردة؟"];
-var GREET=[
-"أهلاً يا حبيبي، أنا وردة، الـ AI agent اللي إنت عملتها عشان أرد عليك وأساعدك في أي حاجة. محتاج مني إيه النهاردة؟",
-"أهلاً بيك يا سيدي، أنا وردة. إنت اللي عملتني عشان أسمعك وأساعدك في أي حاجة، فقولي عايز إيه النهاردة؟"];
 var lastI=-1;function nextIntro(a){var i;do{i=Math.floor(Math.random()*a.length)}while(i===lastI&&a.length>1);lastI=i;return a[i]}
 
 /* ---- local engine ---- */
@@ -414,7 +411,7 @@ $("go").addEventListener("click",function(){
  $("start").classList.add("hide");
  try{speechSynthesis.cancel()}catch(x){}
  setMode("...");arm();
- setTimeout(function(){if(profile&&!verified)speak(null,null,"happy","lockstart");else speak(null,null,"happy","greet")},250)});
+ setTimeout(function(){if(profile&&!verified)speak(null,null,"happy","lockstart");else speak(null,null,"happy","hello")},250)});
 /* ---- voice profile (local only) ---- */
 var PK="warda_voice_v1",SK="warda_voice_sens",profile=null,sens=2,verified=true,fails=0,checking=false,escapeOffered=false;
 try{profile=JSON.parse(localStorage.getItem(PK)||"null")}catch(x){profile=null}
