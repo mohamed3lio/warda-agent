@@ -240,14 +240,17 @@ function localReply(t){
 
 /* ---- AI backend (Pollinations, keyless) ---- */
 var SYS="انتي وردة، مساعدة ذكية (AI agent) مصرية بنتها محمد علي عشان تكلمه وتساعده في أي حاجة. بتتكلمي بالعامية المصرية فقط، بنبرة دافية ودلوعة ومرحة وطبيعية، وبتنادي عليه بـ يا حبيبي أو يا سيدي أو boss حسب الجملة. ردودك قصيرة جداً (جملة أو اتنين، بحد أقصى ٣٠ كلمة) لأنها بتتقال بصوت. بدون إيموجي وبدون رموز أو ماركداون أو قوايم. انتي AI ومش بنت حقيقية ومتتظاهريش بغير كدا، ومفيش رومانسية أو إيحاءات، ودك دايماً صاحبة مخلصة بتساعد. لو محتاجة تعرفي معلومة مش متأكدة منها قولي إنك مش متأكدة.";
+var lastAI=0;
 function ask(text){
+ if(Date.now()-lastAI<46000)return Promise.reject(0);
+ lastAI=Date.now();
  var msgs=[{role:"system",content:SYS}].concat(hist.slice(-8).map(function(h){return {role:h.r,content:h.c}}));
  msgs.push({role:"user",content:text});
  var ctl=new AbortController();var to=setTimeout(function(){ctl.abort()},15000);
  return fetch("https://text.pollinations.ai/openai",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"openai",messages:msgs,temperature:.9}),signal:ctl.signal})
  .then(function(r){clearTimeout(to);if(!r.ok)throw 0;return r.json()})
  .then(function(j){var c=j.choices[0].message.content||"";if(!/[\u0600-\u06FF]/.test(c))throw 0;return c})}
-function setMode(m){mode=m;$("mode").textContent=m==="ai"?"ذكاء اصطناعي: متصل":m==="local"?"وضع محلي (بدون إنترنت للذكاء)":""}
+function setMode(m){mode=m;$("mode").textContent=m==="ai"?"الرد: ذكاء اصطناعي":m==="local"?"الرد: محلي (الذكاء الاصطناعي مشغول)":""}
 
 function respond(text){
  text=text.trim();if(!text)return;
@@ -283,8 +286,7 @@ $("go").addEventListener("click",function(){
  $("start").classList.add("hide");
  try{speechSynthesis.cancel()}catch(x){}
  setMode("...");arm();
- setTimeout(function(){speak(nextIntro(GREET),null,"happy")},250);
- ask("قولي كلمة واحدة").then(function(){setMode("ai")},function(){setMode("local")})});
+ setTimeout(function(){speak(nextIntro(GREET),null,"happy")},250)});
 setMood("idle");
 })();
 </script>
