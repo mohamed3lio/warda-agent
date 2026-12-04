@@ -106,8 +106,10 @@ body{background:radial-gradient(120% 70% at 50% -10%,#4a1d6e,#2b1255 45%,#14072a
 .sheet input[type=range]{width:min(300px,80vw);direction:rtl}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 </style>
+<style>#lock{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:#0d0618;color:#fff;padding:28px;font-family:inherit;direction:rtl}#lock h1{font-size:26px;margin:14px 0 8px}#lock p{font-size:17px;line-height:1.7;max-width:320px;opacity:.85;margin:6px 0}#lock .lk{font-size:64px}</style>
 </head>
 <body>
+<div id="lock"><div class="lk">🔒</div><h1>وردة خاصة بمحمد</h1><p>الصفحة دي مش مفتوحة للعامة.</p><p>لو إنت محمد، افتح لينك الدخول الشخصي بتاعك من الموبايل مرة واحدة وهتشتغل عادي.</p></div>
 <div id="app">
  <div id="stage"><div id="mode"></div><div id="aura"></div>
   <div id="avatar" class="idle"><svg viewBox="0 0 200 250" xmlns="http://www.w3.org/2000/svg">
@@ -202,6 +204,13 @@ body{background:radial-gradient(120% 70% at 50% -10%,#4a1d6e,#2b1255 45%,#14072a
 <script>
 /* Warda voice worker (server holds the key, voice fixed to Leda). One-line swap: change this URL, or set to "" to disable. */
 var WORKER_URL="https://warda-tts.mohamedalisaleh759.workers.dev/";
+/* ACCESS: the page only works for the owner. The personal link carries the token in the #fragment once; it is saved in localStorage
+ and the fragment is removed. The real check is on the worker (it refuses requests without the token). No secret is in this file. */
+var WT="";
+try{var mk=/[#&]k=([A-Za-z0-9_-]{20,})/.exec(location.hash);if(mk){localStorage.setItem("warda_access",mk[1]);history.replaceState(null,"",location.pathname+location.search)}WT=localStorage.getItem("warda_access")||""}catch(x){}
+function lockPage(clear){if(clear){try{localStorage.removeItem("warda_access")}catch(x){}WT=""}var l=document.getElementById("lock");if(l)l.style.display="flex";try{speechSynthesis.cancel()}catch(x){}}
+if(!WT){lockPage();throw new Error("locked")}
+if(WORKER_URL)fetch(WORKER_URL+"ping",{headers:{Authorization:"Bearer "+WT}}).then(function(r){if(r.status===401)lockPage(true)}).catch(function(){});
 
 var VoiceDSP=(function(){
 var NF=1024,HOP=512,NM=24;
@@ -346,8 +355,8 @@ function workerTTS(text){if(!WORKER_URL||Date.now()<workerPause)return Promise.r
  text=text.trim();if(text.length>590){var cut=text.slice(0,590),p=Math.max(cut.lastIndexOf("."),cut.lastIndexOf("؟"),cut.lastIndexOf("،"),cut.lastIndexOf(" "));text=cut.slice(0,p>200?p+1:590)}
  if(workerCache[text])return Promise.resolve(workerCache[text]);
  var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},20000);
- return fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text}),signal:ctl.signal})
- .then(function(r){clearTimeout(to);if(r.status===429||r.status===502)workerPause=Date.now()+30000;if(!r.ok||/json/i.test(r.headers.get("content-type")||""))throw r.status;return r.blob()})
+ return fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+WT},body:JSON.stringify({text:text}),signal:ctl.signal})
+ .then(function(r){clearTimeout(to);if(r.status===401){lockPage(true);throw 401}if(r.status===429||r.status===502)workerPause=Date.now()+30000;if(!r.ok||/json/i.test(r.headers.get("content-type")||""))throw r.status;return r.blob()})
  .then(function(b){if(!b||b.size<500)throw 0;var u=URL.createObjectURL(b);workerCache[text]=u;return u})}
 function gemTTS(text){var key=elGet(GK_);if(!key||Date.now()<gemPause)return Promise.reject(0);
  if(gemCache[text])return Promise.resolve(gemCache[text]);
