@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#1a0b2e">
 <title>وردة</title>
 <style>
@@ -14,7 +15,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#4a1d6e,#2b1255 45%,#14072a
 #aura{position:absolute;width:min(78vw,52dvh);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--a,rgba(255,111,181,.30)),transparent 68%);transition:background .4s,transform .3s}
 #avatar{position:relative;width:min(84vw,48dvh)}
 #avatar svg{width:100%;height:auto;display:block;overflow:visible}
-#cap{min-height:3.6em;max-width:100%;text-align:center;font-size:19px;line-height:1.7;margin:4px 0 8px;color:#ffe9f5;overflow:auto;max-height:22dvh}
+#cap{white-space:pre-line;min-height:3.6em;max-width:100%;text-align:center;font-size:19px;line-height:1.7;margin:4px 0 8px;color:#ffe9f5;overflow:auto;max-height:22dvh}
 #cap.me{color:#a9e8ff;font-size:16px}
 #status{font-size:14px;opacity:.75;height:20px;margin-bottom:6px}
 #mic{width:96px;height:96px;border-radius:50%;border:0;background:linear-gradient(180deg,#ff82c0,#ff4f9d);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 28px rgba(255,79,157,.55);cursor:pointer;flex:none;position:relative}
@@ -273,7 +274,7 @@ function loadVoices(){voices=speechSynthesis.getVoices()||[]}
 if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function arVoice(){
  var v=voices.filter(function(x){return /^ar/i.test(x.lang)});
- return v.find(function(x){return /EG/i.test(x.lang)})||v.find(function(x){return !/female|male/i.test(x.name)&&/female|انثى/i.test(x.name)})||v[0]||null}
+ return v.find(function(x){return /EG/i.test(x.lang)&&!/male\b(?!.*female)/i.test(x.name)})||v.find(function(x){return /female|انثى|laila|salma|zariyah|hoda/i.test(x.name)})||v[0]||null}
 function clean(t){return t.replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F*_#`~]/gu,"").replace(/\s+/g," ").trim()}
 var curAudio=null;
 function finishSpeak(cb){speaking=false;stopMouth();setMood("idle");status("");cb&&cb()}
@@ -281,17 +282,45 @@ function playClip(k,cb){
  var a=new Audio(VC[k]);curAudio=a;speaking=true;setMood("happy",true);startMouth();
  a.onended=a.onerror=function(){curAudio=null;finishSpeak(cb)};
  a.play().catch(function(){curAudio=null;finishSpeak(cb)})}
-function speak(text,cb,mdl){
+var CLIPS={greet:["أهلاً بيك يا حبيبي، أنا وردة، أنت اللي عملتني عشان أسمعك وأساعدك في أي حاجة. قولي عايز إيه النهاردة؟"],
+identity1:["أنا وردة، الـ AI agent اللي أنت عملته عشان أرد عليك وأساعدك في اللي أنت عايزه. محتاج مني أي أوامر؟"],
+identity2:["أنا وردة، اللي أنت عملتها بنفسك عشان تسمعك وتساعدك. قولي محتاج إيه؟"],
+thinking:["ثانية واحدة، بفكر."],thanks:["أي خدمة يا حبيبي."],bye:["سلام يا حبيبي، أنا هنا لو احتجتني."],
+stranger1:["انت مين؟ انت مش محمد، فين محمد؟"],stranger2:["مش عارفة صوتك، أنت مين؟ فين محمد؟"],
+notmohamed:["معلش، أنا مش هقدر أساعدك غير لما محمد يبقى موجود."],enroll1:["تعالى سجل صوتك، قول أي حاجة لمدة 3 ثواني."],
+enroll2:["تمام، خلاص عرفت صوتك."],canthear:["مش سامعة حاجة، قربي من المايك."],micdenied:["لازم تسمح للموبايل بالمايك عشان أسمعك."],
+unknown:["مش فاهمة قصدك، وضح لي تاني."]};
+var CF={greet:"1-greet.mp3",identity1:"2-identity1.mp3",identity2:"3-identity2.mp3",thinking:"4-thinking.mp3",thanks:"5-thanks.mp3",bye:"6-bye.mp3",stranger1:"7-stranger1.mp3",stranger2:"8-stranger2.mp3",notmohamed:"9-notmohamed.mp3",enroll1:"10-enroll1.mp3",enroll2:"11-enroll2.mp3",canthear:"12-canthear.mp3",micdenied:"13-micdenied.mp3",unknown:"14-unknown.mp3"};function clipUrl(k){return CF[k]}
+["greet","identity1","identity2","stranger1","stranger2","notmohamed","thinking"].forEach(function(k){try{var a=new Audio();a.preload="auto";a.src=clipUrl(k)}catch(x){}});
+function playSeq(urls,my,cb,mdl,onfail,rate){
+ var i=0;
+ (function next(){
+  if(my!==ses)return;
+  if(i>=urls.length){finishSpeak(cb);return}
+  var a=new Audio(urls[i++]);curAudio=a;if(rate)a.playbackRate=rate;
+  a.onplaying=function(){if(my!==ses)return;if(!speaking){speaking=true;setMood(mdl||"happy",true);startMouth();status("وردة بتتكلم...")}};
+  a.onended=function(){if(my===ses)next()};
+  a.onerror=function(){if(my!==ses)return;curAudio=null;if(onfail)onfail();else finishSpeak(cb)};
+  var p=a.play();if(p&&p.catch)p.catch(function(){if(my!==ses)return;curAudio=null;if(onfail)onfail();else finishSpeak(cb)})
+ })()}
+function chunks(t){var out=[],cur="",parts=t.split(/(?<=[.!؟?،,\n])\s*/);parts.forEach(function(p){if((cur+" "+p).length>170&&cur){out.push(cur);cur=p}else cur=(cur?cur+" ":"")+p});if(cur)out.push(cur);return out.filter(function(x){return x.trim()})}
+function ttsUrl(t){return "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q="+encodeURIComponent(t)}
+var netTTS=true;
+function speak(text,cb,mdl,clip){
  stopSpeak(true);var my=++ses;
+ if(clip&&CLIPS[clip]){say_cap(text||CLIPS[clip][0]);playSeq([clipUrl(clip)],my,cb,mdl,function(){speakNative(text||CLIPS[clip][0],cb,mdl,my)});return}
  say_cap(text);
+ var t=clean(text);if(!t){return}
+ if(netTTS){playSeq(chunks(t).map(ttsUrl),my,cb,mdl,function(){netTTS=false;speakNative(text,cb,mdl,my)},.95)}
+ else speakNative(text,cb,mdl,my)}
+function speakNative(text,cb,mdl,my){
  var t=clean(text);
  if(!window.speechSynthesis||!t){speaking=true;setMood(mdl||"happy",true);startMouth();var d=Math.min(9000,600+t.length*70);setTimeout(function(){if(my===ses)finishSpeak(cb)},d);return}
  var u=new SpeechSynthesisUtterance(t);u.lang="ar-EG";var v=arVoice();if(v){u.voice=v;u.lang=v.lang}
- u.rate=1;u.pitch=1.25;
+ u.rate=.9;u.pitch=1.4;
  u.onstart=function(){if(my!==ses)return;speaking=true;setMood(mdl||"happy",true);startMouth();status("وردة بتتكلم...")};
  u.onboundary=function(){tgt=.9};
  u.onend=u.onerror=function(){if(my===ses)finishSpeak(cb)};
- /* safety: if no voice starts, animate anyway */
  setTimeout(function(){if(my===ses&&!speaking&&!speechSynthesis.speaking){speaking=true;setMood(mdl||"happy",true);startMouth();setTimeout(function(){if(my===ses)finishSpeak(cb)},Math.min(9000,600+t.length*70))}},1500);
  speechSynthesis.speak(u)}
 function stopSpeak(quiet){ses++;if(curAudio){curAudio.pause();curAudio=null}if(window.speechSynthesis)speechSynthesis.cancel();if(speaking){speaking=false;stopMouth()}if(!quiet)setMood("idle")}
@@ -329,7 +358,7 @@ var fallbacks=["ماشي يا حبيبي، كمل وأنا سامعاك.","هم�
 function localReply(t){
  var last=hist.length?hist[hist.length-1].c:"";
  for(var i=0;i<topics.length;i++){if(topics[i][0].test(t)){var r=topics[i][1];if(typeof r==="function")return r();var o,n=0;do{o=pick(r);n++}while(n<6&&hist.some(function(h){return h.c===o}));return o}}
- var f,n2=0;do{f=pick(fallbacks);n2++}while(n2<8&&hist.some(function(h){return h.c===f}));return f}
+ lastFB=true;var f,n2=0;do{f=pick(fallbacks);n2++}while(n2<8&&hist.some(function(h){return h.c===f}));return f}
 
 /* ---- AI backend (Pollinations, keyless) ---- */
 var SYS="انتي وردة، مساعدة ذكية (AI agent) مصرية بنتها محمد علي عشان تكلمه وتساعده في أي حاجة. بتتكلمي بالعامية المصرية فقط، بنبرة دافية ودلوعة ومرحة وطبيعية، وبتنادي عليه بـ يا حبيبي أو يا سيدي أو boss حسب الجملة. ردودك قصيرة جداً (جملة أو اتنين، بحد أقصى ٣٠ كلمة) لأنها بتتقال بصوت. بدون إيموجي وبدون رموز أو ماركداون أو قوايم. انتي AI ومش بنت حقيقية ومتتظاهريش بغير كدا، ومفيش رومانسية أو إيحاءات، ودك دايماً صاحبة مخلصة بتساعد. لو محتاجة تعرفي معلومة مش متأكدة منها قولي إنك مش متأكدة.";
@@ -349,9 +378,13 @@ function respond(text){
  text=text.trim();if(!text)return;
  if(profile&&!verified){stopSpeak(true);say_cap(text,"me");lockedText(text);return}
  stopSpeak(true);busy=true;say_cap(text,"me");setMood("think");status("وردة بتفكر...");
- if(WHO.test(text)){var r=nextIntro(INTRO);push(text,r);setTimeout(function(){busy=false;speak(r)},500);return}
+ if(WHO.test(text)){var ik=Math.random()<.5?"identity1":"identity2";var r=CLIPS[ik][0];push(text,r);setTimeout(function(){busy=false;speak(r,null,"happy",ik)},400);return}
+ if(text.length<28&&/شكرا|شكراً|تسلم|ميرسي/.test(text)){push(text,"أي خدمة يا حبيبي.");setTimeout(function(){busy=false;speak(null,null,"happy","thanks")},300);return}
+ if(text.length<28&&/سلام|باي|مع السلامة/.test(text)){push(text,"سلام يا حبيبي.");setTimeout(function(){busy=false;speak(null,null,"happy","bye")},300);return}
+ var thT=setTimeout(function(){if(busy)speak(null,null,"think","thinking")},2600);lastFB=false;
  ask(text).then(function(r){setMode("ai");return r},function(){setMode("local");return localReply(text)})
- .then(function(r){push(text,r);busy=false;speak(r)})}
+ .then(function(r){clearTimeout(thT);push(text,r);busy=false;if(lastFB&&Math.random()<.6)speak(null,null,"think","unknown");else speak(r)})}
+var lastFB=false;
 function push(u,a){hist.push({r:"user",c:u});hist.push({r:"assistant",c:a});if(hist.length>16)hist=hist.slice(-16)}
 
 /* ---- speech in ---- */
@@ -381,7 +414,7 @@ $("go").addEventListener("click",function(){
  $("start").classList.add("hide");
  try{speechSynthesis.cancel()}catch(x){}
  setMode("...");arm();
- setTimeout(function(){if(profile&&!verified)speak("أهلاً يا حبيبي. قبل ما نبدأ، دوس على الميكروفون وقولي أي جملة عشان أتأكد إن ده صوتك.",null,"happy");else speak(nextIntro(GREET),null,"happy")},250)});
+ setTimeout(function(){if(profile&&!verified)speak("أهلاً يا حبيبي. قبل ما نبدأ، دوس على الميكروفون وقولي أي جملة عشان أتأكد إن ده صوتك.",null,"happy");else speak(null,null,"happy","greet")},250)});
 /* ---- voice profile (local only) ---- */
 var PK="warda_voice_v1",SK="warda_voice_sens",profile=null,sens=2,verified=true,fails=0,checking=false,escapeOffered=false;
 try{profile=JSON.parse(localStorage.getItem(PK)||"null")}catch(x){profile=null}
@@ -421,20 +454,20 @@ function micErr(e){return e&&(e.name==="NotAllowedError"||e.name==="PermissionDe
 var PHR=["أنا محمد، وده صوتي العادي.","وردة، صباح الخير، النهاردة يوم جميل.","افتحي الصفحة وكلميني بالراحة يا وردة."];
 var enSigs=[],enStep=0,enBusy=false;
 function showSheet(id,on){$(id).classList.toggle("show",!!on)}
-function enrollStart(){enSigs=[];enStep=0;enBusy=false;$("esecret").style.display="none";$("erec").style.display="";$("erec").textContent="ابدأ التسجيل";$("etitle").textContent=profile?"إعادة تسجيل صوتي":"سجلي صوتي";enShow();showSheet("vset",false);showSheet("venroll",true)}
+function enrollStart(){enSigs=[];enStep=0;enBusy=false;$("esecret").style.display="none";$("erec").style.display="";$("erec").textContent="ابدأ التسجيل";$("etitle").textContent=profile?"إعادة تسجيل صوتي":"سجلي صوتي";enShow();showSheet("vset",false);showSheet("venroll",true);speak(null,null,"happy","enroll1")}
 function enShow(){var ds=$("edots").children;for(var i=0;i<3;i++)ds[i].className=i<enStep?"done":i===enStep?"on":"";
  $("ephrase").textContent=enStep<3?PHR[enStep]:"";$("ebar").style.width="0";$("einfo").textContent=enStep<3?"جملة "+(enStep+1)+" من 3. اضغط وقولها بصوتك العادي":"تمام! آخر خطوة"}
 $("erec").addEventListener("click",function(){
  if(enBusy)return;
  if(enStep>=3){var w=$("eword").value.trim();if(w.length<2){$("einfo").textContent="اكتب كلمة سر من حرفين على الأقل";return}
-  var t=VoiceDSP.buildTemplate(enSigs);saveProfile({vec:t.vec,f0:t.f0,spread:t.spread,word:h32(w),at:Date.now()});showSheet("venroll",false);verified=true;refreshV();speak("تمام يا محمد، حفظت صوتك. من النهاردة هتأكد إنك إنت قبل ما نتكلم.");return}
+  var t=VoiceDSP.buildTemplate(enSigs);saveProfile({vec:t.vec,f0:t.f0,spread:t.spread,word:h32(w),at:Date.now()});showSheet("venroll",false);verified=true;refreshV();speak(null,null,"happy","enroll2");return}
  enBusy=true;$("erec").textContent="سامعاك...";$("einfo").textContent="اتكلم دلوقتي";
  capture({target:2.2,max:9000,onProg:function(p){$("ebar").style.width=Math.round(p*100)+"%"}}).then(function(r){
   enBusy=false;$("erec").textContent="ابدأ التسجيل";
-  if(!r.sig||!r.sig.vec||r.sig.voicedSec<1.5){$("einfo").textContent="الصوت كان واطي أو قصير. جرب تاني أعلى شوية وأقرب للموبايل";$("ebar").style.width="0";return}
+  if(!r.sig||!r.sig.vec||r.sig.voicedSec<1.5){$("einfo").textContent="الصوت كان واطي أو قصير. جرب تاني أعلى شوية وأقرب للموبايل";speak(null,null,"think","canthear");$("ebar").style.width="0";return}
   enSigs.push(r.sig);enStep++;enShow();
   if(enStep>=3){$("einfo").textContent="تمام! آخر خطوة: كلمة الطوارئ";$("erec").textContent="حفظ";$("esecret").style.display="flex"}
- },function(e){enBusy=false;$("erec").textContent="ابدأ التسجيل";$("einfo").textContent=micErr(e)})});
+ },function(e){enBusy=false;$("erec").textContent="ابدأ التسجيل";$("einfo").textContent=micErr(e);speak(null,null,"think","micdenied")})});
 $("ecancel").addEventListener("click",function(){if(!enBusy)showSheet("venroll",false)});
 /* settings */
 $("vbtn").addEventListener("click",function(){if(profile&&!verified){challenge("settings");return}refreshV();showSheet("vset",true)});
@@ -453,18 +486,19 @@ var HI=["أهلاً يا محمد! عرفت صوتك. محتاج مني إيه �
 var lastCh=-1;
 function challenge(kind){
  fails++;var t;if(kind==="typed")t=pick(CHT);else{var i;do{i=Math.floor(Math.random()*CH.length)}while(i===lastCh&&CH.length>1);lastCh=i;t=CH[i]}
- if(fails>=2&&!escapeOffered){escapeOffered=true;t+=" ولو إنت محمد بجد، اكتب كلمة السر اللي حطيتها في الخانة اللي تحت."}
- refreshV();speak(t,null,"think");if(escapeOffered)status("اكتب كلمة السر تحت لو إنت محمد")}
+ var ck=kind==="typed"?"notmohamed":(Math.random()<.5?"stranger1":"stranger2");t=CLIPS[ck][0];
+ if(fails>=2&&!escapeOffered){escapeOffered=true}
+ refreshV();speak(t,null,"think",ck);if(escapeOffered)setTimeout(function(){cap.textContent=t+"\n(لو إنت محمد بجد، اكتب كلمة السر اللي حطيتها في الخانة اللي تحت)"},50)}
 function unlock(how){verified=true;fails=0;escapeOffered=false;refreshV();
  speak(how==="word"?"أهلاً يا محمد! دخلتك بكلمة السر. محتاج إيه؟":pick(HI),null,"happy")}
 function voiceCheck(){
  if(checking)return;checking=true;stopSpeak(true);mic.classList.add("on");setMood("idle",false,true);status("اتكلم جملة كاملة عشان أتأكد من صوتك...");say_cap("");
  capture({target:2.2,max:8000}).then(function(r){
   checking=false;mic.classList.remove("on");setMood("idle");status("");
-  if(!r.sig||!r.sig.vec||r.sig.voicedSec<1.5){say_cap("مسمعتش كلام كفاية. دوس تاني وقول جملة كاملة بصوت واضح.");return}
+  if(!r.sig||!r.sig.vec||r.sig.voicedSec<1.5){speak(null,null,"think","canthear");return}
   var c=VoiceDSP.compare(profile,r.sig,sens);window.__lastVoice=c;
   if(c.ok)unlock("voice");else challenge("voice")
- },function(e){checking=false;mic.classList.remove("on");setMood("idle");status("");say_cap(micErr(e)+" أو اكتب كلمة السر تحت.");escapeOffered=true;refreshV()})}
+ },function(e){checking=false;mic.classList.remove("on");setMood("idle");status("");speak(null,null,"think","micdenied");setTimeout(function(){cap.textContent=micErr(e)+" أو اكتب كلمة السر تحت."},50);escapeOffered=true;refreshV()})}
 function lockedText(text){
  if(h32(text)===profile.word){unlock("word");return}
  if(escapeOffered&&text.trim().length<=24&&fails>=2){fails++;speak("الكلمة دي مش صح. جرب تاني أو اتكلم معايا بصوتك.",null,"think");return}
