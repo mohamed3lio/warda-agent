@@ -291,7 +291,13 @@ notmohamed:["معلش، أنا مش هقدر أساعدك غير لما محمد
 enroll2:["تمام، خلاص عرفت صوتك."],canthear:["مش سامعة حاجة، قربي من المايك."],micdenied:["لازم تسمح للموبايل بالمايك عشان أسمعك."],
 unknown:["مش فاهمة قصدك، وضح لي تاني."],matched:["أهلاً يا محمد، عرفت صوتك. محتاج مني إيه النهارده؟"],unlocked:["أهلاً يا محمد، دخلتك بكلمة السر، محتاج إيه؟"],lockstart:["أهلاً يا حبيبي، قبل ما نبدأ، دوس على الميكروفون وقول لي أي جملة عشان أتأكد إن ده صوتك."]};
 var CF={hello:"1-hello-short.mp3",identity1:"2-identity1.mp3",identity2:"3-identity2.mp3",thinking:"4-thinking.mp3",thanks:"5-thanks.mp3",bye:"6-bye.mp3",stranger1:"7-stranger1.mp3",stranger2:"8-stranger2.mp3",notmohamed:"9-notmohamed.mp3",enroll1:"10-enroll1.mp3",enroll2:"11-enroll2.mp3",canthear:"12-canthear.mp3",micdenied:"13-micdenied.mp3",unknown:"14-unknown.mp3",matched:"1-matched.mp3",unlocked:"2-unlocked.mp3",lockstart:"3-lockstart.mp3"};function clipUrl(k){return CF[k]}
-["hello","identity1","identity2","stranger1","stranger2","notmohamed","thinking","matched","lockstart"].forEach(function(k){try{var a=new Audio();a.preload="auto";a.src=clipUrl(k)}catch(x){}});
+/* lazy bank: all other clips are prefetched one by one 6s after load; only greeting/thinking/listening are preloaded now */
+var CF2={"fb_1": "1-fb_1.mp3", "fb_2": "2-fb_2.mp3", "fb_3": "3-fb_3.mp3", "fb_4": "4-fb_4.mp3", "fb_5": "5-fb_5.mp3", "idle": "6-idle.mp3", "t_gaming_1": "7-t_gaming_1.mp3", "t_gaming_2": "8-t_gaming_2.mp3", "t_goodbye_long_1": "9-t_goodbye_long_1.mp3", "t_goodbye_long_2": "10-t_goodbye_long_2.mp3", "t_goodevening_1": "11-t_goodevening_1.mp3", "t_goodevening_2": "12-t_goodevening_2.mp3", "t_goodmorning_1": "13-t_goodmorning_1.mp3", "t_goodmorning_2": "14-t_goodmorning_2.mp3", "t_howareyou_1": "15-t_howareyou_1.mp3", "t_howareyou_2": "16-t_howareyou_2.mp3", "t_howareyou_3": "17-t_howareyou_3.mp3", "t_hungry_1": "18-t_hungry_1.mp3", "t_hungry_2": "19-t_hungry_2.mp3", "t_joke_1": "20-t_joke_1.mp3", "t_joke_2": "21-t_joke_2.mp3", "t_joke_3": "22-t_joke_3.mp3", "t_love_1": "23-t_love_1.mp3", "t_love_2": "24-t_love_2.mp3", "t_sad_1": "25-t_sad_1.mp3", "t_sad_2": "26-t_sad_2.mp3", "t_sad_3": "27-t_sad_3.mp3", "t_sleep_1": "28-t_sleep_1.mp3", "t_sleep_2": "29-t_sleep_2.mp3", "t_study_1": "30-t_study_1.mp3", "t_study_2": "31-t_study_2.mp3", "t_study_3": "32-t_study_3.mp3", "t_thanks_long_1": "33-t_thanks_long_1.mp3", "t_thanks_long_2": "34-t_thanks_long_2.mp3", "t_thanks_long_3": "35-t_thanks_long_3.mp3", "t_whatcanyoudo_1": "36-t_whatcanyoudo_1.mp3", "t_whatcanyoudo_2": "37-t_whatcanyoudo_2.mp3", "ui_listening": "38-ui_listening.mp3", "ui_micblocked": "39-ui_micblocked.mp3", "ui_micother": "40-ui_micother.mp3", "ui_micunsupported": "41-ui_micunsupported.mp3", "ui_network": "42-ui_network.mp3", "ui_nospeech": "43-ui_nospeech.mp3", "ui_speaking": "44-ui_speaking.mp3", "ui_thinking": "45-ui_thinking.mp3", "ui_voicecheck_status": "46-ui_voicecheck_status.mp3", "ui_voicedeleted": "47-ui_voicedeleted.mp3", "ui_wrongword": "48-ui_wrongword.mp3"};var CL2={"fb_1": "ماشي يا حبيبي، كمل وأنا سامعاك.", "fb_2": "هممم، فكرة حلوة. إيه رأيك نفكر فيها سوا؟", "fb_3": "فهمتك. تحب أساعدك إزاي في دا بالظبط؟", "fb_4": "قولي تفاصيل أكتر عشان أقدر أفيدك صح.", "fb_5": "طب وبعدين؟ أنا معاك خطوة بخطوة.", "idle": "", "t_gaming_1": "هتلعب إيه النهاردة؟ بس خلّص اللي عليك الأول وبعدها العب براحتك.", "t_gaming_2": "الجيمنج حلو بس بالمعاد. عايزني أفكرك بميعاد؟", "t_goodbye_long_1": "مع السلامة يا حبيبي، لما تحتاجني أنا هنا.", "t_goodbye_long_2": "في رعاية الله، نتكلم تاني قريب.", "t_goodevening_1": "مساء النور يا سيدي، يومك عدى عامل إزاي؟", "t_goodevening_2": "مساء الفل. محتاج مني حاجة ولا عايز نرغي شوية؟", "t_goodmorning_1": "صباح النور يا حبيبي! نمت كويس؟ النهاردة عندك حاجات كتير نخلصها مع بعض.", "t_goodmorning_2": "صباح الفل. قوم فوق كدا وقولي هنبدأ بإيه.", "t_howareyou_1": "أنا تمام الحمد لله يا حبيبي، وبقيت أحسن لما سمعت صوتك. إنت عامل إيه؟", "t_howareyou_2": "كويسة وزي الفل، ودماغي صافية. وإنت أخبارك إيه النهاردة؟", "t_howareyou_3": "الحمد لله مبسوطة. حكيلي بقى، يومك ماشي إزاي؟", "t_hungry_1": "يا ساتر، كل حاجة تسندك. عايز أرشحلك حاجة سريعة ولا هتطلب؟", "t_hungry_2": "أكلة حلوة وكوباية شاي تقيل من غير سكر وتبقى زي الفل.", "t_joke_1": "مرة واحد راح للدكتور قاله أنا نسيان قوي، قاله من إمتى؟ قاله من إمتى إيه؟", "t_joke_2": "واحد بخيل اتصل بالإسعاف، قالهم بسرعة، وبعدين قفل وقال لنفسه كدا وفرت المكالمة التانية.", "t_joke_3": "قالوا لواحد طالب الهندسة نايم، قال أنا بحسب الحمل على السرير.", "t_love_1": "وأنا بحبك يا حبيبي، دا إنت صاحبي. قولي بقى محتاج إيه؟", "t_love_2": "ربنا يخليك. يلا نشوف نشتغل في إيه.", "t_sad_1": "معلش يا حبيبي، ريح شوية وخد نفس عميق. تحب تحكيلي إيه اللي مضايقك؟", "t_sad_2": "أنا جنبك. الواحد أوقات بيتعب وبعدها بيعدي، حكيلي وأنا سامعاك.", "t_sad_3": "طب خد استراحة خمس دقايق وكوباية شاي تقيل، وبعدين نرتب الدنيا سوا.", "t_sleep_1": "تصبح على خير يا حبيبي، نام كويس وأنا هنا بكرة.", "t_sleep_2": "ريح شوية، الصبح هتبقى أفضل.", "t_study_1": "الجامعة بتاخد وقت وأعصاب بس إنت قدها. قسم الشغل على أيام وابدأ بالأصعب، وأنا أساعدك تنظم.", "t_study_2": "مشروع التخرج محتاج خطة واضحة. عايز نقسمه مراحل وكل مرحلة ليها ميعاد؟", "t_study_3": "ذاكر على دفعات صغيرة وخد راحة بين كل واحدة، دا بيفرق جداً.", "t_thanks_long_1": "العفو يا حبيبي، دا شغلي وبحبه. أي حاجة تانية؟", "t_thanks_long_2": "أوامرك يا حبيبي. وأنا موجودة في أي وقت.", "t_thanks_long_3": "ولا يهمك، إنت تؤمر.", "t_whatcanyoudo_1": "أسمعك وأرد عليك وأرتب معاك أفكارك وأجاوب أسئلتك وأقولك رأيي. جربني في أي حاجة.", "t_whatcanyoudo_2": "أقدر أرغي معاك وأفكر معاك وأنظم وقتك وأساعدك في مشاريعك.", "ui_listening": "سامعاك...", "ui_micblocked": "مش قادرة أسمعك لأن إذن الميكروفون مقفول. افتح إعدادات الموقع في كروم واسمح بالميكروفون، أو اكتب لي في الخانة اللي تحت.", "ui_micother": "حصلت مشكلة في الميكروفون. جرب تاني أو اكتب لي تحت.", "ui_micunsupported": "المتصفح ده مش بيدعم الميكروفون هنا. افتح الصفحة من كروم أو اكتب في الخانة اللي تحت يا حبيبي.", "ui_network": "الاتصال بخدمة التعرف على الصوت وقع. جرب تاني أو اكتب لي.", "ui_nospeech": "مسمعتش حاجة يا حبيبي. دوس على الميكروفون وكلمني تاني.", "ui_speaking": "وردة بتتكلم...", "ui_thinking": "وردة بتفكر...", "ui_voicecheck_status": "اتكلم جملة كاملة عشان أتأكد من صوتك...", "ui_voicedeleted": "مسحت بصمة صوتك من الموبايل.", "ui_wrongword": "الكلمة دي مش صح. جرب تاني أو اتكلم معايا بصوتك."};
+for(var k2 in CF2){CF[k2]=CF2[k2];CLIPS[k2]=[CL2[k2]]}
+var TXT={};for(var k3 in CL2){if(CL2[k3])TXT[CL2[k3]]=k3}
+(function(){var q=Object.keys(CF2).filter(function(k){return k!=="ui_listening"&&k!=="ui_thinking"});function nx(){var k=q.shift();if(!k)return;try{var a=new Audio();a.preload="auto";a.src=CF2[k]}catch(x){}setTimeout(nx,350)}setTimeout(nx,6000)})();
+
+["hello","identity1","identity2","stranger1","stranger2","notmohamed","thinking","matched","lockstart","ui_listening","ui_thinking"].forEach(function(k){try{var a=new Audio();a.preload="auto";a.src=clipUrl(k)}catch(x){}});
 function playSeq(urls,my,cb,mdl,onfail,rate){
  var i=0;
  (function next(){
@@ -312,6 +318,7 @@ function ttsUrl(t){return TTS_URL?TTS_URL.replace("{text}",encodeURIComponent(t)
 var netTTS=true;
 function speak(text,cb,mdl,clip){
  stopSpeak(true);var my=++ses;
+ if(!clip&&text&&TXT[text.trim()])clip=TXT[text.trim()];
  if(clip&&CLIPS[clip]){say_cap(text||CLIPS[clip][0]);playSeq([clipUrl(clip)],my,cb,mdl,function(){speakNative(text||CLIPS[clip][0],cb,mdl,my)});return}
  say_cap(text);
  var t=clean(text);if(!t){return}
@@ -378,7 +385,7 @@ function respond(text){
  if(WHO.test(text)){var ik=Math.random()<.5?"identity1":"identity2";var r=CLIPS[ik][0];push(text,r);setTimeout(function(){busy=false;speak(r,null,"happy",ik)},400);return}
  if(text.length<28&&/شكرا|شكراً|تسلم|ميرسي/.test(text)){push(text,"أي خدمة يا حبيبي.");setTimeout(function(){busy=false;speak(null,null,"happy","thanks")},300);return}
  if(text.length<28&&/سلام|باي|مع السلامة/.test(text)){push(text,"سلام يا حبيبي.");setTimeout(function(){busy=false;speak(null,null,"happy","bye")},300);return}
- var thT=setTimeout(function(){if(busy)speak(null,null,"think","thinking")},2600);lastFB=false;
+ var thT=setTimeout(function(){if(busy)speak(null,null,"think",Math.random()<.5?"thinking":"ui_thinking")},2600);lastFB=false;
  ask(text).then(function(r){setMode("ai");return r},function(){setMode("local");return localReply(text)})
  .then(function(r){clearTimeout(thT);push(text,r);busy=false;if(lastFB&&Math.random()<.6)speak(null,null,"think","unknown");else speak(r)})}
 var lastFB=false;
@@ -387,25 +394,25 @@ function push(u,a){hist.push({r:"user",c:u});hist.push({r:"assistant",c:a});if(h
 /* ---- speech in ---- */
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null,gotFinal=false;
 function listen(){
- if(!SR){say_cap("المتصفح ده مش بيدعم الميكروفون هنا. افتح الصفحة من كروم أو اكتب في الخانة اللي تحت يا حبيبي.");return}
+ if(!SR){speak("المتصفح ده مش بيدعم الميكروفون هنا. افتح الصفحة من كروم أو اكتب في الخانة اللي تحت يا حبيبي.");return}
  stopSpeak(true);
  rec=new SR();rec.lang="ar-EG";rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;gotFinal=false;
  rec.onstart=function(){listening=true;mic.classList.add("on");setMood("idle",false,true);status("سامعاك...");say_cap("")};
  rec.onresult=function(e){var t="",fin=false;for(var i=e.resultIndex;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=true}say_cap(t,"me");if(fin){gotFinal=true;rec.stop();respond(t)}};
  rec.onerror=function(e){listening=false;mic.classList.remove("on");setMood("idle");status("");
-  if(e.error==="not-allowed"||e.error==="service-not-allowed")say_cap("مش قادرة أسمعك لأن إذن الميكروفون مقفول. افتح إعدادات الموقع في كروم واسمح بالميكروفون، أو اكتب لي في الخانة اللي تحت.");
-  else if(e.error==="no-speech")say_cap("مسمعتش حاجة يا حبيبي. دوس على الميكروفون وكلمني تاني.");
-  else if(e.error==="network")say_cap("الاتصال بخدمة التعرف على الصوت وقع. جرب تاني أو اكتب لي.");
-  else if(e.error!=="aborted")say_cap("حصلت مشكلة في الميكروفون. جرب تاني أو اكتب لي تحت.")};
+  if(e.error==="not-allowed"||e.error==="service-not-allowed")speak("مش قادرة أسمعك لأن إذن الميكروفون مقفول. افتح إعدادات الموقع في كروم واسمح بالميكروفون، أو اكتب لي في الخانة اللي تحت.");
+  else if(e.error==="no-speech")speak("مسمعتش حاجة يا حبيبي. دوس على الميكروفون وكلمني تاني.");
+  else if(e.error==="network")speak("الاتصال بخدمة التعرف على الصوت وقع. جرب تاني أو اكتب لي.");
+  else if(e.error!=="aborted")speak("حصلت مشكلة في الميكروفون. جرب تاني أو اكتب لي تحت.")};
  rec.onend=function(){listening=false;mic.classList.remove("on");if(!busy&&!speaking)setMood("idle");if(!gotFinal&&!busy)status("")};
- try{rec.start()}catch(x){}}
+ speak(null,function(){try{rec.start()}catch(x){}},"happy","ui_listening")}
 mic.addEventListener("click",function(){
  if(profile&&!verified&&!listening){if(!checking)voiceCheck();return}
  if(listening){try{rec.stop()}catch(x){}return}
  if(speaking){stopSpeak();status("");return}
  listen()});
 $("txtform").addEventListener("submit",function(e){e.preventDefault();var v=$("txt").value;$("txt").value="";if(v.trim())respond(v)});
-var idleT;function arm(){clearTimeout(idleT);idleT=setTimeout(function(){if(!speaking&&!listening&&!busy)playClip("idle");arm()},60000)}
+var idleT;function arm(){clearTimeout(idleT);idleT=setTimeout(function(){if(!speaking&&!listening&&!busy)speak(null,null,"happy","idle");arm()},60000)}
 ["click","touchstart","keydown"].forEach(function(ev){document.addEventListener(ev,arm,{passive:true})});
 $("go").addEventListener("click",function(){
  $("start").classList.add("hide");
@@ -470,7 +477,7 @@ $("ecancel").addEventListener("click",function(){if(!enBusy)showSheet("venroll",
 $("vbtn").addEventListener("click",function(){if(profile&&!verified){challenge("settings");return}refreshV();showSheet("vset",true)});
 $("venr").addEventListener("click",enrollStart);
 $("vclose").addEventListener("click",function(){showSheet("vset",false)});
-$("vdel").addEventListener("click",function(){try{localStorage.removeItem(PK)}catch(x){}profile=null;verified=true;fails=0;escapeOffered=false;refreshV();showSheet("vset",false);say_cap("مسحت بصمة صوتك من الموبايل.")});
+$("vdel").addEventListener("click",function(){try{localStorage.removeItem(PK)}catch(x){}profile=null;verified=true;fails=0;escapeOffered=false;refreshV();showSheet("vset",false);speak("مسحت بصمة صوتك من الموبايل.")});
 $("vsens").addEventListener("input",function(){sens=parseFloat(this.value);try{localStorage.setItem(SK,String(sens))}catch(x){}refreshV()});
 /* recognition + stranger handling */
 var CH=["استني استني! ده مش صوت محمد. إنت مين؟ وفين محمد؟",
