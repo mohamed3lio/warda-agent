@@ -102,7 +102,7 @@ body{background:radial-gradient(120% 70% at 50% -10%,#4a1d6e,#2b1255 45%,#14072a
 .bar{width:min(300px,80vw);height:10px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff82c0,#7fe0ff);transition:width .15s}
 .dots{display:flex;gap:8px;justify-content:center}.dots b{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.2)}.dots b.on{background:#ff82c0}.dots b.done{background:#7fe0ff}
-.sheet input[type=text]{width:min(300px,80vw);border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;padding:11px;font:inherit;font-size:16px;text-align:center}
+.sheet input[type=password],.sheet input[type=text]{width:min(300px,80vw);border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;padding:11px;font:inherit;font-size:16px;text-align:center}
 .sheet input[type=range]{width:min(300px,80vw);direction:rtl}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 </style>
@@ -173,6 +173,11 @@ body{background:radial-gradient(120% 70% at 50% -10%,#4a1d6e,#2b1255 45%,#14072a
  <p style="margin-top:6px">الحساسية: <span id="vsl">متوسطة</span></p>
  <input type="range" id="vsens" min="1.2" max="4" step="0.1" value="2">
  <p class="warn">يمين: متساهل أكتر • شمال: أصرم. لو وردة بتشك فيك وإنت محمد، زوّد التساهل.</p>
+ <h2 style="margin-top:14px;font-size:18px">صوتي الحقيقي (ElevenLabs)</h2>
+ <input type="password" id="elk" placeholder="مفتاح ElevenLabs" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"><br>
+ <input type="text" id="elv" placeholder="رقم الصوت (Voice ID)" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" style="margin-top:8px">
+ <div class="row"><button class="sbtn ghost" id="elsave" type="button">حفظ</button><button class="sbtn ghost" id="elclr" type="button">مسح</button></div>
+ <p class="warn" id="elst">المفتاح بيتحفظ على موبايلك بس ومبيتبعتش غير لـ ElevenLabs. لو فاضي، وردة بتستخدم الأصوات المسجلة والصوت العادي.</p>
  <div class="row"><button class="sbtn ghost" id="vdel" type="button">امسحي صوتي</button><button class="sbtn ghost" id="vclose" type="button">رجوع</button></div>
  <p class="warn">التعرف على الصوت هنا تقريبي وللتسلية بس، مش حماية أمان. الصوت بيتحلل جوه موبايلك ومبيتبعتش لأي مكان، والبصمة محفوظة في المتصفح بس.</p>
 </div>
@@ -316,14 +321,23 @@ function chunks(t){var out=[],cur="",parts=t.split(/(?<=[.!؟?،,\n])\s*/);parts
 var TTS_URL=null;
 function ttsUrl(t){return TTS_URL?TTS_URL.replace("{text}",encodeURIComponent(t)):"https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q="+encodeURIComponent(t)}
 var netTTS=true;
+/* ElevenLabs (optional): key + voice id live in localStorage only, entered in the settings sheet. Never put them in this file. */
+var ELK_="warda_el_key",ELV_="warda_el_voice";
+function elGet(k){try{return localStorage.getItem(k)||""}catch(x){return ""}}
+function elFetch(text){var k=elGet(ELK_),v=elGet(ELV_);if(!k||!v)return Promise.reject(0);
+ var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},15000);
+ return fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(v)+"?output_format=mp3_44100_64",{method:"POST",headers:{"xi-api-key":k,"Content-Type":"application/json",Accept:"audio/mpeg"},body:JSON.stringify({text:text.slice(0,700),model_id:"eleven_multilingual_v2"}),signal:ctl.signal})
+ .then(function(r){clearTimeout(to);if(!r.ok)throw 0;return r.blob()}).then(function(b){if(!b||b.size<500)throw 0;return URL.createObjectURL(b)})}
 function speak(text,cb,mdl,clip){
  stopSpeak(true);var my=++ses;
  if(!clip&&text&&TXT[text.trim()])clip=TXT[text.trim()];
  if(clip&&CLIPS[clip]){say_cap(text||CLIPS[clip][0]);playSeq([clipUrl(clip)],my,cb,mdl,function(){speakNative(text||CLIPS[clip][0],cb,mdl,my)});return}
  say_cap(text);
  var t=clean(text);if(!t){return}
- if(netTTS){playSeq(chunks(t).map(ttsUrl),my,cb,mdl,function(){netTTS=false;speakNative(text,cb,mdl,my)},.95)}
+ function fallback(){if(netTTS){playSeq(chunks(t).map(ttsUrl),my,cb,mdl,function(){netTTS=false;speakNative(text,cb,mdl,my)},.95)}
  else speakNative(text,cb,mdl,my)}
+ if(elGet(ELK_)&&elGet(ELV_)){elFetch(t).then(function(u){if(my!==ses)return;playSeq([u],my,cb,mdl,fallback)},function(){if(my===ses)fallback()});return}
+ fallback()}
 function speakNative(text,cb,mdl,my){
  var t=clean(text);
  if(!window.speechSynthesis||!t){speaking=true;setMood(mdl||"happy",true);startMouth();var d=Math.min(9000,600+t.length*70);setTimeout(function(){if(my===ses)finishSpeak(cb)},d);return}
@@ -474,10 +488,13 @@ $("erec").addEventListener("click",function(){
  },function(e){enBusy=false;$("erec").textContent="ابدأ التسجيل";$("einfo").textContent=micErr(e);speak(null,null,"think","micdenied")})});
 $("ecancel").addEventListener("click",function(){if(!enBusy)showSheet("venroll",false)});
 /* settings */
-$("vbtn").addEventListener("click",function(){if(profile&&!verified){challenge("settings");return}refreshV();showSheet("vset",true)});
+$("vbtn").addEventListener("click",function(){if(profile&&!verified){challenge("settings");return}refreshV();elLoad();showSheet("vset",true)});
 $("venr").addEventListener("click",enrollStart);
 $("vclose").addEventListener("click",function(){showSheet("vset",false)});
 $("vdel").addEventListener("click",function(){try{localStorage.removeItem(PK)}catch(x){}profile=null;verified=true;fails=0;escapeOffered=false;refreshV();showSheet("vset",false);speak("مسحت بصمة صوتك من الموبايل.")});
+function elLoad(){$("elk").value=elGet(ELK_);$("elv").value=elGet(ELV_)}
+$("elsave").addEventListener("click",function(){var k=$("elk").value.trim(),v=$("elv").value.trim();try{if(k&&v){localStorage.setItem(ELK_,k);localStorage.setItem(ELV_,v);$("elst").textContent="اتحفظ. من دلوقتي الردود اللي ملهاش تسجيل هتتقال بصوتي من ElevenLabs."}else $("elst").textContent="لازم تكتب المفتاح ورقم الصوت الاتنين."}catch(x){}});
+$("elclr").addEventListener("click",function(){try{localStorage.removeItem(ELK_);localStorage.removeItem(ELV_)}catch(x){}$("elk").value="";$("elv").value="";$("elst").textContent="اتمسح من الموبايل."});
 $("vsens").addEventListener("input",function(){sens=parseFloat(this.value);try{localStorage.setItem(SK,String(sens))}catch(x){}refreshV()});
 /* recognition + stranger handling */
 var CH=["استني استني! ده مش صوت محمد. إنت مين؟ وفين محمد؟",
