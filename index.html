@@ -200,6 +200,9 @@ body{background:radial-gradient(120% 70% at 50% -10%,#4a1d6e,#2b1255 45%,#14072a
 </div>
 <div id="start"><div class="mini" id="mini"></div><h2>وردة</h2><p>اضغط وأنا هرد عليك بالصوت</p><button id="go">يلا نتكلم</button></div>
 <script>
+/* Warda voice worker (server holds the key, voice fixed to Leda). One-line swap: change this URL, or set to "" to disable. */
+var WORKER_URL="https://warda-tts.mohamedalisaleh759.workers.dev/";
+
 var VoiceDSP=(function(){
 var NF=1024,HOP=512,NM=24;
 function fftInit(n){var rev=new Uint16Array(n),lg=Math.log2(n)|0,i,j;for(i=0;i<n;i++){var r=0;for(j=0;j<lg;j++)if(i&(1<<j))r|=1<<(lg-1-j);rev[i]=r}
@@ -338,6 +341,14 @@ function findAudio(o){if(!o||typeof o!=="object")return null;
 function gemCall(url,body,key){var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},20000);
  return fetch(url,{method:"POST",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal})
  .then(function(r){clearTimeout(to);if(r.status===429){gemPause=Date.now()+60000;throw 429}if(!r.ok)throw r.status;return r.json()})}
+var workerPause=0,workerCache={};
+function workerTTS(text){if(!WORKER_URL||Date.now()<workerPause)return Promise.reject(0);
+ text=text.trim();if(text.length>590){var cut=text.slice(0,590),p=Math.max(cut.lastIndexOf("."),cut.lastIndexOf("؟"),cut.lastIndexOf("،"),cut.lastIndexOf(" "));text=cut.slice(0,p>200?p+1:590)}
+ if(workerCache[text])return Promise.resolve(workerCache[text]);
+ var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},20000);
+ return fetch(WORKER_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text}),signal:ctl.signal})
+ .then(function(r){clearTimeout(to);if(r.status===429||r.status===502)workerPause=Date.now()+30000;if(!r.ok||/json/i.test(r.headers.get("content-type")||""))throw r.status;return r.blob()})
+ .then(function(b){if(!b||b.size<500)throw 0;var u=URL.createObjectURL(b);workerCache[text]=u;return u})}
 function gemTTS(text){var key=elGet(GK_);if(!key||Date.now()<gemPause)return Promise.reject(0);
  if(gemCache[text])return Promise.resolve(gemCache[text]);
  var base="https://generativelanguage.googleapis.com/v1beta/";
@@ -365,8 +376,11 @@ function speak(text,cb,mdl,clip){
  var t=clean(text);if(!t){return}
  function fallback(){if(netTTS){playSeq(chunks(t).map(ttsUrl),my,cb,mdl,function(){netTTS=false;speakNative(text,cb,mdl,my)},.95)}
  else speakNative(text,cb,mdl,my)}
+ if(WORKER_URL&&Date.now()>=workerPause){workerTTS(t).then(function(u){if(my!==ses)return;playSeq([u],my,cb,mdl,fallback1)},function(){if(my===ses)fallback1()});return}
+ fallback1();
+ function fallback1(){
  if(elGet(GK_)&&Date.now()>=gemPause){gemTTS(t.slice(0,900)).then(function(u){if(my!==ses)return;playSeq([u],my,cb,mdl,fallback2)},function(){if(my===ses)fallback2()});return}
- fallback2();
+ fallback2()}
  function fallback2(){
  if(elGet(ELK_)&&elGet(ELV_)){elFetch(t).then(function(u){if(my!==ses)return;playSeq([u],my,cb,mdl,fallback)},function(){if(my===ses)fallback()});return}
  fallback()}
