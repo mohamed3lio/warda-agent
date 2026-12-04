@@ -173,7 +173,11 @@ body{background:radial-gradient(120% 70% at 50% -10%,#4a1d6e,#2b1255 45%,#14072a
  <p style="margin-top:6px">الحساسية: <span id="vsl">متوسطة</span></p>
  <input type="range" id="vsens" min="1.2" max="4" step="0.1" value="2">
  <p class="warn">يمين: متساهل أكتر • شمال: أصرم. لو وردة بتشك فيك وإنت محمد، زوّد التساهل.</p>
- <h2 style="margin-top:14px;font-size:18px">صوتي الحقيقي (ElevenLabs)</h2>
+ <h2 style="margin-top:14px;font-size:18px">صوت وردة الحقيقي (Google Gemini)</h2>
+ <input type="password" id="gk" placeholder="مفتاح Google AI Studio" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"><br>
+ <div class="row"><button class="sbtn ghost" id="gsave" type="button">حفظ</button><button class="sbtn ghost" id="gclr" type="button">مسح</button></div>
+ <p class="warn" id="gst">المفتاح بيتحفظ على موبايلك بس ومبيتبعتش غير لجوجل. لو فاضي، وردة بتستخدم الأصوات المسجلة والصوت العادي.</p>
+ <h2 style="margin-top:14px;font-size:18px">اختياري: ElevenLabs</h2>
  <input type="password" id="elk" placeholder="مفتاح ElevenLabs" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"><br>
  <input type="text" id="elv" placeholder="رقم الصوت (Voice ID)" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" style="margin-top:8px">
  <div class="row"><button class="sbtn ghost" id="elsave" type="button">حفظ</button><button class="sbtn ghost" id="elclr" type="button">مسح</button></div>
@@ -321,6 +325,31 @@ function chunks(t){var out=[],cur="",parts=t.split(/(?<=[.!؟?،,\n])\s*/);parts
 var TTS_URL=null;
 function ttsUrl(t){return TTS_URL?TTS_URL.replace("{text}",encodeURIComponent(t)):"https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q="+encodeURIComponent(t)}
 var netTTS=true;
+/* Gemini TTS (primary for lines without a recorded clip). Key lives in localStorage only (set in the settings sheet), never in this file.
+ All request details are in gemTTS() below: fix the model/shape there if the API changes. */
+var GK_="warda_gem_key",GEM_VOICE="Leda",GEM_MODELS=["gemini-3.8-flash-tts","gemini-2.5-flash-preview-tts"],gemPause=0,gemCache={};
+function b64bytes(b){var bin=atob(b),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+function pcmWav(pcm,rate){var h=new ArrayBuffer(44),v=new DataView(h);function w(o,t){for(var i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))}
+ w(0,"RIFF");v.setUint32(4,36+pcm.length,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,pcm.length,true);return new Blob([h,pcm],{type:"audio/wav"})}
+function findAudio(o){if(!o||typeof o!=="object")return null;
+ if(typeof o.data==="string"&&o.data.length>200)return{d:o.data,m:o.mime_type||o.mimeType||""};
+ if(o.inlineData&&o.inlineData.data)return{d:o.inlineData.data,m:o.inlineData.mimeType||""};
+ for(var k in o){var r=findAudio(o[k]);if(r)return r}return null}
+function gemCall(url,body,key){var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},20000);
+ return fetch(url,{method:"POST",headers:{"x-goog-api-key":key,"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl.signal})
+ .then(function(r){clearTimeout(to);if(r.status===429){gemPause=Date.now()+60000;throw 429}if(!r.ok)throw r.status;return r.json()})}
+function gemTTS(text){var key=elGet(GK_);if(!key||Date.now()<gemPause)return Promise.reject(0);
+ if(gemCache[text])return Promise.resolve(gemCache[text]);
+ var base="https://generativelanguage.googleapis.com/v1beta/";
+ /* shape 1: Interactions API (Gemini 3.8 TTS) */
+ var p=gemCall(base+"interactions",{model:GEM_MODELS[0],input:[{type:"user_input",content:[{type:"text",text:text}]}],response_format:{type:"audio"},generation_config:{speech_config:[{voice:GEM_VOICE}]}},key)
+ .catch(function(e){if(e===429)throw e;
+  /* shape 2: classic generateContent (2.5 TTS) */
+  return gemCall(base+"models/"+GEM_MODELS[1]+":generateContent",{contents:[{parts:[{text:text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:GEM_VOICE}}}}},key)});
+ return p.then(function(j){var a=findAudio(j);if(!a)throw 0;var bytes=b64bytes(a.d),blob;
+  if(/wav/i.test(a.m)||String.fromCharCode(bytes[0],bytes[1],bytes[2],bytes[3])==="RIFF")blob=new Blob([bytes],{type:"audio/wav"});
+  else{var m=/rate=(\d+)/.exec(a.m);blob=pcmWav(bytes,m?+m[1]:24000)}
+  var u=URL.createObjectURL(blob);gemCache[text]=u;return u})}
 /* ElevenLabs (optional): key + voice id live in localStorage only, entered in the settings sheet. Never put them in this file. */
 var ELK_="warda_el_key",ELV_="warda_el_voice";
 function elGet(k){try{return localStorage.getItem(k)||""}catch(x){return ""}}
@@ -336,8 +365,12 @@ function speak(text,cb,mdl,clip){
  var t=clean(text);if(!t){return}
  function fallback(){if(netTTS){playSeq(chunks(t).map(ttsUrl),my,cb,mdl,function(){netTTS=false;speakNative(text,cb,mdl,my)},.95)}
  else speakNative(text,cb,mdl,my)}
+ if(elGet(GK_)&&Date.now()>=gemPause){gemTTS(t.slice(0,900)).then(function(u){if(my!==ses)return;playSeq([u],my,cb,mdl,fallback2)},function(){if(my===ses)fallback2()});return}
+ fallback2();
+ function fallback2(){
  if(elGet(ELK_)&&elGet(ELV_)){elFetch(t).then(function(u){if(my!==ses)return;playSeq([u],my,cb,mdl,fallback)},function(){if(my===ses)fallback()});return}
  fallback()}
+}
 function speakNative(text,cb,mdl,my){
  var t=clean(text);
  if(!window.speechSynthesis||!t){speaking=true;setMood(mdl||"happy",true);startMouth();var d=Math.min(9000,600+t.length*70);setTimeout(function(){if(my===ses)finishSpeak(cb)},d);return}
@@ -492,7 +525,9 @@ $("vbtn").addEventListener("click",function(){if(profile&&!verified){challenge("
 $("venr").addEventListener("click",enrollStart);
 $("vclose").addEventListener("click",function(){showSheet("vset",false)});
 $("vdel").addEventListener("click",function(){try{localStorage.removeItem(PK)}catch(x){}profile=null;verified=true;fails=0;escapeOffered=false;refreshV();showSheet("vset",false);speak("مسحت بصمة صوتك من الموبايل.")});
-function elLoad(){$("elk").value=elGet(ELK_);$("elv").value=elGet(ELV_)}
+function elLoad(){$("gk").value=elGet(GK_);$("elk").value=elGet(ELK_);$("elv").value=elGet(ELV_)}
+$("gsave").addEventListener("click",function(){var k=$("gk").value.trim();try{if(k){localStorage.setItem(GK_,k);gemPause=0;$("gst").textContent="اتحفظ. من دلوقتي الردود اللي ملهاش تسجيل هتتقال بصوت وردة الحقيقي."}else $("gst").textContent="اكتب المفتاح الأول."}catch(x){}});
+$("gclr").addEventListener("click",function(){try{localStorage.removeItem(GK_)}catch(x){}$("gk").value="";$("gst").textContent="اتمسح من الموبايل."});
 $("elsave").addEventListener("click",function(){var k=$("elk").value.trim(),v=$("elv").value.trim();try{if(k&&v){localStorage.setItem(ELK_,k);localStorage.setItem(ELV_,v);$("elst").textContent="اتحفظ. من دلوقتي الردود اللي ملهاش تسجيل هتتقال بصوتي من ElevenLabs."}else $("elst").textContent="لازم تكتب المفتاح ورقم الصوت الاتنين."}catch(x){}});
 $("elclr").addEventListener("click",function(){try{localStorage.removeItem(ELK_);localStorage.removeItem(ELV_)}catch(x){}$("elk").value="";$("elv").value="";$("elst").textContent="اتمسح من الموبايل."});
 $("vsens").addEventListener("input",function(){sens=parseFloat(this.value);try{localStorage.setItem(SK,String(sens))}catch(x){}refreshV()});
